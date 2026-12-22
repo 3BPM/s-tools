@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs and local outputs
+*.log
+sweb/output.log
+sweb/sweb.log
+auth_events.json
+auth_events.json.gz
+ssh_login_report/
+logs/
+other_bash_history/
+
+# Local configuration and editor files
+.env
+.DS_Store
+.idea/
+.vscode/

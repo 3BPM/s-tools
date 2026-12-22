@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SWeb - GPU Ops Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+    <header class="topbar">
+        <div class="brand">
+            <span class="logo">&#9670;</span>
+            <div>
+                <h1>SWeb</h1>
+                <p class="subtitle">Local GPU server dashboard</p>
+            </div>
+        </div>
+        <div class="mode-wrap">
+            <span id="mode-badge" class="badge badge-local">Checking...</span>
+            <button id="clear-btn" class="ghost-btn" title="Clear conversation">Clear</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <section class="panel">
+                <h2>System status</h2>
+                <div class="metric">
+                    <div class="metric-head"><span>CPU</span><span id="cpu-val">--</span></div>
+                    <div class="bar"><div id="cpu-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="metric">
+                    <div class="metric-head"><span>Memory</span><span id="mem-val">--</span></div>
+                    <div class="bar"><div id="mem-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="metric">
+                    <div class="metric-head"><span>Disk</span><span id="disk-val">--</span></div>
+                    <div class="bar"><div id="disk-bar" class="bar-fill"></div></div>
+                </div>
+                <dl class="kv">
+                    <dt>Host</dt><dd id="host-val">--</dd>
+                    <dt>Platform</dt><dd id="platform-val">--</dd>
+                    <dt>Workdir</dt><dd id="cwd-val">--</dd>
+                </dl>
+                <div id="gpu-box" class="gpu-box"></div>
+            </section>
+
+            <section class="panel">
+                <h2>Quick commands</h2>
+                <div class="quick-list">
+                    <button class="quick-btn" data-text="status">System status</button>
+                    <button class="quick-btn" data-text="files">Working directory</button>
+                    <button class="quick-btn" data-text="help">What can you do?</button>
+                    <button class="quick-btn" data-text="time">Current time</button>
+                </div>
+            </section>
+
+            <section class="panel tips">
+                <h2>Notes</h2>
+                <p>Without an API key, SWeb runs in <strong>local demo mode</strong> and still shows system status and built-in commands.</p>
+                <p>Set <code>AGENT_API_KEY</code> (or <code>DEEPSEEK_API_KEY</code> / <code>OPENAI_API_KEY</code>) and restart to enable the LLM agent.</p>
+                <p>Shell commands stay disabled unless <code>AGENT_ALLOW_COMMANDS=1</code> is set.</p>
+            </section>
+        </aside>
+
+        <main class="chat">
+            <div id="messages" class="messages"></div>
+            <form id="chat-form" class="composer">
+                <textarea id="input" rows="2" placeholder="Type a message. Enter to send, Shift+Enter for a new line..." autocomplete="off"></textarea>
+                <button id="send-btn" type="submit">Send</button>
+            </form>
+        </main>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
