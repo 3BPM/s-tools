@@ -13,6 +13,9 @@ if command -v lsof >/dev/null 2>&1 && lsof -Pi ":${PORT}" -sTCP:LISTEN -t >/dev/
 fi
 
 cd "${SCRIPT_DIR}"
+if [[ -z "${PYTHON_BIN:-}" && -x "${SCRIPT_DIR}/../.venv/bin/python" ]]; then
+    PYTHON_BIN="${SCRIPT_DIR}/../.venv/bin/python"
+fi
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 if ! command -v "${PYTHON_BIN}" >/dev/null 2>&1; then
     PYTHON_BIN=python

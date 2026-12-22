@@ -4,6 +4,13 @@
 
 GPU_OPS_HOME="${GPU_OPS_HOME:-@TOOLKIT_DIR@}"
 
+# 优先使用仓库内 .venv 的 Python（若存在），否则回退到系统 python3
+if [ -x "${GPU_OPS_HOME}/.venv/bin/python" ]; then
+    GPU_OPS_PYTHON="${GPU_OPS_PYTHON:-${GPU_OPS_HOME}/.venv/bin/python}"
+else
+    GPU_OPS_PYTHON="${GPU_OPS_PYTHON:-python3}"
+fi
+
 # lt3: list the most recently modified item inside each subdirectory (depth 3)
 lt3() {
     local item latest_info timestamp humantime
@@ -46,6 +53,8 @@ td() {
 }
 
 # l: detailed listing plus entry counts
+# Ubuntu 默认 alias l= ls -CF 会在解析函数定义时报语法错误，这里先取消该 alias
+unalias l 2>/dev/null || true
 l() {
     ls -lta | tail -n +2
     local entries dirs
@@ -191,13 +200,13 @@ dify_status() { _dify_compose status; }
 
 # Script shortcuts (alternative to calling "$GPU_OPS_HOME/scripts/<name>" directly)
 alias selectgpu='source "${GPU_OPS_HOME}/scripts/select_best_gpu.sh"'
-alias rs='python3 "${GPU_OPS_HOME}/scripts/runscript.py"'
-alias gput='python3 "${GPU_OPS_HOME}/scripts/torchgputest.py"'
-alias lsgpu='python3 "${GPU_OPS_HOME}/scripts/lswhousegpu.py"'
-alias lsps='python3 "${GPU_OPS_HOME}/scripts/lsps.py"'
-alias envok='python3 "${GPU_OPS_HOME}/scripts/envok.py"'
+alias rs='"${GPU_OPS_PYTHON}" "${GPU_OPS_HOME}/scripts/runscript.py"'
+alias gput='"${GPU_OPS_PYTHON}" "${GPU_OPS_HOME}/scripts/torchgputest.py"'
+alias lsgpu='"${GPU_OPS_PYTHON}" "${GPU_OPS_HOME}/scripts/lswhousegpu.py"'
+alias lsps='"${GPU_OPS_PYTHON}" "${GPU_OPS_HOME}/scripts/lsps.py"'
+alias envok='"${GPU_OPS_PYTHON}" "${GPU_OPS_HOME}/scripts/envok.py"'
 alias hfdownload='bash "${GPU_OPS_HOME}/scripts/hf-fast.sh"'
-alias sweb='bash "${GPU_OPS_HOME}/start-sweb.sh"'
+alias sweb='PYTHON_BIN="${GPU_OPS_PYTHON}" bash "${GPU_OPS_HOME}/start-sweb.sh"'
 
 # Small file/navigation aliases
 alias fn='find . -name'
