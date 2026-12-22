@@ -24,7 +24,7 @@
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/your-org/gpu-ops-toolkit.git
+git clone https://github.com/3BPM/s-tools.git gpu-ops-toolkit
 cd gpu-ops-toolkit
 ```
 
