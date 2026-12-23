@@ -19,6 +19,8 @@
         <nav class="view-tabs">
             <button class="view-tab active" data-view="chat" type="button">Chat</button>
             <button class="view-tab" data-view="skills" type="button">Skills</button>
+            <button class="view-tab" data-view="history" type="button">History</button>
+            <button class="view-tab" data-view="traces" type="button">Trajectory</button>
         </nav>
         <div class="mode-wrap">
             <span id="mode-badge" class="badge badge-local">Checking...</span>
@@ -40,9 +42,10 @@
                     <div class="bar"><div id="mem-bar" class="bar-fill"></div></div>
                 </div>
                 <div class="metric">
-                    <div class="metric-head"><span>Disk</span><span id="disk-val">--</span></div>
+                    <div class="metric-head"><span>Disk (workdir)</span><span id="disk-val">--</span></div>
                     <div class="bar"><div id="disk-bar" class="bar-fill"></div></div>
                 </div>
+                <div id="disk-box" class="gpu-box"></div>
                 <dl class="kv">
                     <dt>Host</dt><dd id="host-val">--</dd>
                     <dt>Platform</dt><dd id="platform-val">--</dd>
@@ -54,8 +57,14 @@
             <section class="panel">
                 <h2>Quick commands</h2>
                 <div class="quick-list">
+                    <button id="quick-unlock" type="button" class="quick-btn quick-unlock">🔓 一键解锁</button>
                     <button class="quick-btn" data-text="status">System status</button>
+                    <button class="quick-btn" data-text="磁盘空间">磁盘空间</button>
+                    <button class="quick-btn" data-text="GPU 状态">GPU 状态</button>
                     <button class="quick-btn" data-text="files">Working directory</button>
+                    <button class="quick-btn" data-text="最近修改的文件">最近改动</button>
+                    <button class="quick-btn" data-text="SSH 登录记录">SSH 登录</button>
+                    <button class="quick-btn" data-text="/D1 数据盘里有什么">数据盘 /D1</button>
                     <button class="quick-btn" data-text="help">What can you do?</button>
                     <button class="quick-btn" data-text="time">Current time</button>
                 </div>
@@ -91,7 +100,57 @@
             </div>
         </div>
         <p id="skills-managed-hint" class="skills-hint"></p>
+        <details id="tools-catalog-shell" class="tools-catalog-shell" open>
+            <summary>
+                <span class="tools-catalog-title">Agent tools <span id="tools-count" class="skill-badge source">0</span></span>
+                <span class="tools-catalog-sub">Every tool exposed to the LLM, its group, permission gate and current availability.</span>
+            </summary>
+            <div id="tools-catalog" class="tools-catalog"></div>
+        </details>
         <div id="skills-list" class="skills-list"></div>
+    </section>
+
+    <section id="history-view" class="skills-view hidden">
+        <div class="skills-toolbar">
+            <div>
+                <h2>Activity History</h2>
+                <p class="skills-sub">Persistent timeline of chat turns, tool calls, sudo/auth events, skill changes and settings updates. Stored in <code>~/.config/sweb/history.jsonl</code> (latest 1500) and survives restarts.</p>
+            </div>
+            <div class="skills-actions">
+                <select id="history-filter" class="skills-search history-filter">
+                    <option value="all">All events</option>
+                    <option value="chat">Chat</option>
+                    <option value="tool">Tool calls</option>
+                    <option value="auth">Security / auth</option>
+                    <option value="skill">Skills</option>
+                    <option value="settings">Settings</option>
+                </select>
+                <input id="history-search" class="skills-search" placeholder="Search history..." autocomplete="off">
+                <button id="history-refresh" class="ghost-btn" type="button">Refresh</button>
+                <button id="history-clear" class="ghost-btn" type="button">Clear</button>
+            </div>
+        </div>
+        <div id="history-count" class="skills-hint"></div>
+        <div id="history-list" class="history-list"></div>
+    </section>
+
+    <section id="traces-view" class="skills-view hidden">
+        <div class="skills-toolbar">
+            <div>
+                <h2>Tool-use Trajectory</h2>
+                <p class="skills-sub">Inspect each chat turn: LLM calls, tool arguments, tool results and timings. Traces are persisted to <code>~/.config/sweb/traces.json</code> (latest 100) and survive restarts.</p>
+            </div>
+            <div class="skills-actions">
+                <button id="traces-refresh" class="ghost-btn" type="button">Refresh</button>
+                <button id="traces-clear" class="ghost-btn" type="button">Clear</button>
+            </div>
+        </div>
+        <div class="traces-layout">
+            <div id="traces-list" class="traces-list"></div>
+            <div id="trace-detail" class="trace-detail">
+                <div class="skills-empty">Select a run to inspect its trajectory.</div>
+            </div>
+        </div>
     </section>
 </div>
 
@@ -126,6 +185,60 @@
                 <input id="cfg-model-custom" class="hidden" type="text" placeholder="Enter a custom model name" spellcheck="false">
                 <small id="cfg-models-status">Enter a base URL to load available models.</small>
             </div>
+            <div class="settings-divider"></div>
+            <section class="perm-section">
+                <div class="perm-head">
+                    <h3>Permissions &amp; Sudo access</h3>
+                    <span id="cfg-auth-badge" class="badge badge-local">Locked</span>
+                </div>
+                <p class="perm-note">Unlock with the <code>sudo</code> password of the OS user running SWeb to activate the permissions below. The password is verified with <code>sudo</code>; if remembered it is stored encrypted (0600) in <code>secrets.json</code>, separate from <code>config.json</code>. With a saved password you can also use the sidebar <strong>一键解锁</strong> button; enable <strong>永久保持解锁</strong> to keep permissions active across restarts.</p>
+                <div class="field-row">
+                    <label class="field">
+                        <span>Sudo user</span>
+                        <input id="cfg-sudo-user" type="text" value="root" spellcheck="false" autocomplete="off">
+                    </label>
+                    <label class="field">
+                        <span>Unlock duration (min)</span>
+                        <input id="cfg-unlock-minutes" type="number" min="1" max="1440" value="30">
+                    </label>
+                </div>
+                <label class="field">
+                    <span>Sudo password</span>
+                    <div class="input-with-btn">
+                        <input id="cfg-sudo-pass" type="password" placeholder="Required unless a password is already saved" spellcheck="false" autocomplete="new-password">
+                        <button id="cfg-sudo-show" type="button" class="mini-btn">Show</button>
+                    </div>
+                    <small id="cfg-sudo-hint">No sudo password saved.</small>
+                </label>
+                <label class="check-row">
+                    <input id="cfg-sudo-remember" type="checkbox" checked>
+                    <span>Save password encrypted for one-click unlock later</span>
+                </label>
+                <label class="check-row">
+                    <input id="cfg-permanent" type="checkbox">
+                    <span>永久保持解锁<small>Permanent unlock: no expiry and re-applied automatically after a restart, using the saved encrypted sudo password. "Lock now" / "Forget" turns it off.</small></span>
+                </label>
+                <div class="perm-actions">
+                    <button id="cfg-unlock-btn" type="button" class="primary-btn">Verify &amp; unlock</button>
+                    <button id="cfg-lock-btn" type="button" class="ghost-btn">Lock now</button>
+                    <button id="cfg-forget-btn" type="button" class="ghost-btn hidden">Forget saved password</button>
+                </div>
+                <div class="perm-list">
+                    <label class="check-row perm-item">
+                        <input id="perm-ssh-logs" type="checkbox">
+                        <span><strong>SSH login info</strong><small>Allow reading <code>/var/log/auth.log</code> and SSH login summaries (accepted / failed logins, top IPs, online sessions).</small></span>
+                    </label>
+                    <label class="check-row perm-item">
+                        <input id="perm-run-command" type="checkbox">
+                        <span><strong>Shell commands</strong><small>Expose the <code>run_command</code> tool so the agent can run shell commands.</small></span>
+                    </label>
+                    <label class="check-row perm-item">
+                        <input id="perm-any-path" type="checkbox">
+                        <span><strong>Any file path</strong><small>Remove the HOME/workdir restriction for file tools (use with care).</small></span>
+                    </label>
+                </div>
+                <p id="cfg-auth-msg" class="perm-msg hidden"></p>
+            </section>
             <p id="cfg-error" class="form-error hidden"></p>
             <div class="modal-actions">
                 <button id="cfg-clear-key" type="button" class="ghost-btn hidden" title="Remove the saved API key and return to local mode">Clear key</button>
@@ -145,6 +258,7 @@
         </div>
         <div id="skill-view" class="skill-view hidden">
             <div id="skill-view-meta" class="skill-meta"></div>
+            <div id="skill-view-extra" class="skill-extra"></div>
             <pre id="skill-view-content" class="skill-content"></pre>
             <div class="modal-actions">
                 <span class="spacer"></span>

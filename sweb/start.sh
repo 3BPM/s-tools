@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT="${PORT:-${AGENT_PORT:-5000}}"
 HOST="${AGENT_HOST:-127.0.0.1}"
 LOG="${SCRIPT_DIR}/sweb.log"
-CALLER_PWD="${AGENT_WORKDIR:-$(pwd)}"
+CALLER_PWD="${AGENT_WORKDIR:-$HOME}"
 
 if command -v lsof >/dev/null 2>&1 && lsof -Pi ":${PORT}" -sTCP:LISTEN -t >/dev/null 2>&1; then
     echo "Port ${PORT} is already in use. SWeb may already be running (PID: $(lsof -Pi ":${PORT}" -sTCP:LISTEN -t | tr '\n' ' '))."
