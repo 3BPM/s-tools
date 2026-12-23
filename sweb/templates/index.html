@@ -16,13 +16,18 @@
                 <p class="subtitle">Local GPU server dashboard</p>
             </div>
         </div>
+        <nav class="view-tabs">
+            <button class="view-tab active" data-view="chat" type="button">Chat</button>
+            <button class="view-tab" data-view="skills" type="button">Skills</button>
+        </nav>
         <div class="mode-wrap">
             <span id="mode-badge" class="badge badge-local">Checking...</span>
+            <button id="settings-btn" class="ghost-btn" title="Configure LLM API">Settings</button>
             <button id="clear-btn" class="ghost-btn" title="Clear conversation">Clear</button>
         </div>
     </header>
 
-    <div class="layout">
+    <div id="chat-view" class="layout">
         <aside class="sidebar">
             <section class="panel">
                 <h2>System status</h2>
@@ -59,7 +64,7 @@
             <section class="panel tips">
                 <h2>Notes</h2>
                 <p>Without an API key, SWeb runs in <strong>local demo mode</strong> and still shows system status and built-in commands.</p>
-                <p>Set <code>AGENT_API_KEY</code> (or <code>DEEPSEEK_API_KEY</code> / <code>OPENAI_API_KEY</code>) and restart to enable the LLM agent.</p>
+                <p>Open <strong>Settings</strong> (top-right) to set the API key, base URL and model. Saved settings apply immediately, no restart needed.</p>
                 <p>Shell commands stay disabled unless <code>AGENT_ALLOW_COMMANDS=1</code> is set.</p>
             </section>
         </aside>
@@ -71,6 +76,104 @@
                 <button id="send-btn" type="submit">Send</button>
             </form>
         </main>
+    </div>
+
+    <section id="skills-view" class="skills-view hidden">
+        <div class="skills-toolbar">
+            <div>
+                <h2>Agent Skills</h2>
+                <p class="skills-sub">Manage <code>SKILL.md</code> skills loaded by the agent. Enabled skills are advertised in the system prompt and can be loaded with the <code>read_skill</code> tool.</p>
+            </div>
+            <div class="skills-actions">
+                <input id="skills-search" class="skills-search" placeholder="Search skills..." autocomplete="off">
+                <button id="skills-refresh" class="ghost-btn" type="button">Refresh</button>
+                <button id="skills-new" class="primary-btn" type="button">+ New skill</button>
+            </div>
+        </div>
+        <p id="skills-managed-hint" class="skills-hint"></p>
+        <div id="skills-list" class="skills-list"></div>
+    </section>
+</div>
+
+<div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+        <div class="modal-head">
+            <h2 id="settings-title">LLM Settings</h2>
+            <button id="settings-close" type="button" class="icon-btn" title="Close">&times;</button>
+        </div>
+        <form id="settings-form" class="settings-form" autocomplete="off">
+            <label class="field">
+                <span>Base URL</span>
+                <input id="cfg-base-url" type="url" placeholder="https://api.deepseek.com/v1" spellcheck="false">
+                <small>OpenAI-compatible endpoint (usually ends with /v1). Changing it fetches the model list automatically.</small>
+            </label>
+            <label class="field">
+                <span>API Key</span>
+                <div class="input-with-btn">
+                    <input id="cfg-api-key" type="password" placeholder="sk-..." spellcheck="false" autocomplete="new-password">
+                    <button id="cfg-toggle-key" type="button" class="mini-btn">Show</button>
+                </div>
+                <small id="cfg-key-hint">No API key saved.</small>
+            </label>
+            <label class="field">
+                <span>Model</span>
+                <div class="input-with-btn">
+                    <input id="cfg-model" list="cfg-model-list" placeholder="deepseek-chat" spellcheck="false">
+                    <button id="cfg-fetch-models" type="button" class="mini-btn">Fetch models</button>
+                </div>
+                <datalist id="cfg-model-list"></datalist>
+                <small id="cfg-models-status">Enter a base URL to load available models.</small>
+            </label>
+            <p id="cfg-error" class="form-error hidden"></p>
+            <div class="modal-actions">
+                <button id="cfg-clear-key" type="button" class="ghost-btn hidden" title="Remove the saved API key and return to local mode">Clear key</button>
+                <span class="spacer"></span>
+                <button id="settings-cancel" type="button" class="ghost-btn">Cancel</button>
+                <button id="settings-save" type="submit" class="primary-btn">Save &amp; Apply</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="skill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="skill-modal-title">
+    <div class="modal modal-wide">
+        <div class="modal-head">
+            <h2 id="skill-modal-title">Skill</h2>
+            <button id="skill-modal-close" type="button" class="icon-btn" title="Close">&times;</button>
+        </div>
+        <div id="skill-view" class="skill-view hidden">
+            <div id="skill-view-meta" class="skill-meta"></div>
+            <pre id="skill-view-content" class="skill-content"></pre>
+            <div class="modal-actions">
+                <span class="spacer"></span>
+                <button id="skill-view-close" type="button" class="ghost-btn">Close</button>
+            </div>
+        </div>
+        <form id="skill-form" class="settings-form hidden" autocomplete="off">
+            <label class="field">
+                <span>Name</span>
+                <input id="skill-name" required spellcheck="false" placeholder="my-skill">
+            </label>
+            <label class="field">
+                <span>Slug (folder name)</span>
+                <input id="skill-slug" pattern="[a-z0-9][a-z0-9_-]*" spellcheck="false" placeholder="my-skill">
+                <small id="skill-slug-hint">Lowercase letters, digits, - and _. The skill is stored under the managed skills directory.</small>
+            </label>
+            <label class="field">
+                <span>Description</span>
+                <textarea id="skill-desc" rows="2" placeholder="When should the agent use this skill?"></textarea>
+            </label>
+            <label class="field">
+                <span>Instructions (SKILL.md body)</span>
+                <textarea id="skill-body" rows="12" spellcheck="false" placeholder="# My Skill&#10;&#10;Step-by-step instructions for the agent..."></textarea>
+            </label>
+            <p id="skill-error" class="form-error hidden"></p>
+            <div class="modal-actions">
+                <span class="spacer"></span>
+                <button id="skill-cancel" type="button" class="ghost-btn">Cancel</button>
+                <button id="skill-save" type="submit" class="primary-btn">Save skill</button>
+            </div>
+        </form>
     </div>
 </div>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
