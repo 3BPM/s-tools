@@ -115,15 +115,17 @@
                 </div>
                 <small id="cfg-key-hint">No API key saved.</small>
             </label>
-            <label class="field">
+            <div class="field">
                 <span>Model</span>
                 <div class="input-with-btn">
-                    <input id="cfg-model" list="cfg-model-list" placeholder="deepseek-chat" spellcheck="false">
+                    <select id="cfg-model-select">
+                        <option value="">Fetch models to choose...</option>
+                    </select>
                     <button id="cfg-fetch-models" type="button" class="mini-btn">Fetch models</button>
                 </div>
-                <datalist id="cfg-model-list"></datalist>
+                <input id="cfg-model-custom" class="hidden" type="text" placeholder="Enter a custom model name" spellcheck="false">
                 <small id="cfg-models-status">Enter a base URL to load available models.</small>
-            </label>
+            </div>
             <p id="cfg-error" class="form-error hidden"></p>
             <div class="modal-actions">
                 <button id="cfg-clear-key" type="button" class="ghost-btn hidden" title="Remove the saved API key and return to local mode">Clear key</button>

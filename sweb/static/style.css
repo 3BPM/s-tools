@@ -303,7 +303,7 @@ html, body {
 .field > span { color: var(--muted); font-size: 12px; font-weight: 600; }
 .field small { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .field small.status-error { color: var(--red); word-break: break-word; }
-.field input {
+.field input, .field select {
     width: 100%;
     background: var(--bg-soft);
     color: var(--text);
@@ -314,9 +314,12 @@ html, body {
     font-family: inherit;
     outline: none;
 }
-.field input:focus { border-color: var(--accent); }
+.field select { cursor: pointer; }
+.field select option { background: var(--panel); color: var(--text); }
+.field input:focus, .field select:focus { border-color: var(--accent); }
 .input-with-btn { display: flex; gap: 8px; }
-.input-with-btn input { flex: 1; min-width: 0; }
+.input-with-btn input, .input-with-btn select { flex: 1; min-width: 0; }
+#cfg-model-custom { margin-top: 0; }
 .mini-btn {
     background: #232941;
     color: var(--text);

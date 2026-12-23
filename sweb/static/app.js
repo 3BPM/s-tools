@@ -191,8 +191,8 @@ const cfgBaseUrl = document.getElementById('cfg-base-url');
 const cfgApiKey = document.getElementById('cfg-api-key');
 const cfgToggleKey = document.getElementById('cfg-toggle-key');
 const cfgKeyHint = document.getElementById('cfg-key-hint');
-const cfgModel = document.getElementById('cfg-model');
-const cfgModelList = document.getElementById('cfg-model-list');
+const cfgModelSelect = document.getElementById('cfg-model-select');
+const cfgModelCustom = document.getElementById('cfg-model-custom');
 const cfgModelsStatus = document.getElementById('cfg-models-status');
 const cfgFetchModels = document.getElementById('cfg-fetch-models');
 const cfgClearKey = document.getElementById('cfg-clear-key');
@@ -217,14 +217,46 @@ function setModelsStatus(text, isError) {
     cfgModelsStatus.classList.toggle('status-error', !!isError);
 }
 
+function setModelOptions(models, current) {
+    const list = Array.isArray(models) ? models.slice() : [];
+    if (current && !list.includes(current)) list.unshift(current);
+    cfgModelSelect.innerHTML = '';
+    if (!list.length) {
+        const ph = document.createElement('option');
+        ph.value = '';
+        ph.textContent = 'No models found — fetch or choose custom';
+        cfgModelSelect.appendChild(ph);
+    }
+    list.forEach((id) => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = id;
+        cfgModelSelect.appendChild(opt);
+    });
+    const customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = 'Custom model...';
+    cfgModelSelect.appendChild(customOpt);
+    if (list.length) {
+        cfgModelSelect.value = current && list.includes(current) ? current : list[0];
+    } else {
+        cfgModelSelect.value = '';
+    }
+    cfgModelCustom.classList.add('hidden');
+}
+
+function getModelValue() {
+    if (cfgModelSelect.value === '__custom__') return cfgModelCustom.value.trim();
+    return cfgModelSelect.value.trim();
+}
+
 function applyConfigToForm(cfg) {
     cfgState = cfg || {};
     cfgBaseUrl.value = cfg.base_url || '';
-    cfgModel.value = cfg.model || '';
+    setModelOptions([], cfg.model || '');
     cfgApiKey.value = '';
     cfgApiKey.type = 'password';
     cfgToggleKey.textContent = 'Show';
-    cfgModelList.innerHTML = '';
     showCfgError('');
     const hasKey = !!cfg.has_api_key;
     cfgApiKey.placeholder = hasKey ? 'Leave blank to keep saved key' : 'sk-...';
@@ -236,12 +268,9 @@ function applyConfigToForm(cfg) {
 }
 
 function fillModelOptions(models) {
-    cfgModelList.innerHTML = '';
-    models.forEach((id) => {
-        const opt = document.createElement('option');
-        opt.value = id;
-        cfgModelList.appendChild(opt);
-    });
+    const current = getModelValue();
+    setModelOptions(models, current);
+    if (!cfgModelSelect.value && models.length) cfgModelSelect.value = models[0];
 }
 
 async function fetchModels() {
@@ -275,8 +304,8 @@ async function fetchModels() {
         }
         const shown = models.slice(0, 8).join(', ') + (models.length > 8 ? ', ...' : '');
         setModelsStatus('Found ' + models.length + ' models from ' + data.base_url + (models.length ? ' — ' + shown : ''), false);
-        if (!cfgModel.value.trim() && models.length) {
-            cfgModel.value = models[0];
+        if (!cfgModelSelect.value && models.length) {
+            cfgModelSelect.value = models[0];
         }
     } catch (err) {
         if (seq !== modelsSeq) return;
@@ -327,6 +356,15 @@ cfgFetchModels.addEventListener('click', () => {
     fetchModels();
 });
 
+cfgModelSelect.addEventListener('change', () => {
+    if (cfgModelSelect.value === '__custom__') {
+        cfgModelCustom.classList.remove('hidden');
+        cfgModelCustom.focus();
+    } else {
+        cfgModelCustom.classList.add('hidden');
+    }
+});
+
 cfgToggleKey.addEventListener('click', () => {
     const hidden = cfgApiKey.type === 'password';
     cfgApiKey.type = hidden ? 'text' : 'password';
@@ -343,7 +381,7 @@ settingsForm.addEventListener('submit', async (e) => {
     }
     const payload = {
         base_url: baseUrl,
-        model: cfgModel.value.trim(),
+        model: getModelValue(),
     };
     const key = cfgApiKey.value.trim();
     if (key) payload.api_key = key;
